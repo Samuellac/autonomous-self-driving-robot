@@ -7,12 +7,33 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
-find_package(amen_cmake_python REQUIRED)
+find_package(ament_cmake_python REQUIRED)
 find_package(rclpy REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(Eigen3 REQUIRED)
 find_package(std_msgs REQUIRED)
-find_package(geomtry_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 
 ament_python_install_package(${PROJECT_NAME})
+
+include_directories(include)
+
+add_executable(simple_controller src/simple_controller.cpp)
+ament_target_dependencies(simple_controller rclcpp geometry_msgs std_msgs ${Eigen_LIBRARIES})
+
+target_link_libraries(simple_controller
+  Eigen3::Eigen
+)
+
+install(
+  DIRECTORY include
+  DESTINATION include
+)
+
+install(TARGETS
+  simple_controller
+  DESTINATION lib/${PROJECT_NAME}
+)
 
 install(
   DIRECTORY launch config
