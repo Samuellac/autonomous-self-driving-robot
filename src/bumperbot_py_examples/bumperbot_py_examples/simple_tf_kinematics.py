@@ -1,10 +1,10 @@
 import rclpy
 from rclpy.node import Node
-#from bumperbot_msgs.srv import GetTransform
+from bumperbot_msgs.srv import GetTransform
 from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 from tf2_ros import TransformBroadcaster, TransformException
-#from tf2_ros.buffer import Buffer
-#from tf2_ros.transform_listener import TransformListener
+from tf2_ros.buffer import Buffer
+from tf2_ros.transform_listener import TransformListener
 from geometry_msgs.msg import TransformStamped
 #from tf_transformations import quaternion_from_euler, quaternion_multiply, quaternion_inverse
 
@@ -24,8 +24,10 @@ class SimpleTfKinematics(Node):
         self.dynamic_transform_stamped_ = TransformStamped()
 
         # TF Listener
-        # self.tf_buffer_ = Buffer()
-        # self.tf_listener_ = TransformListener(self.tf_buffer_, self)
+        # buffer is storage system for coordinate transformations
+        self.tf_buffer_ = Buffer()
+        # TransformListener subscribes to /tf and /tf_static topics
+        self.tf_listener_ = TransformListener(self.tf_buffer_, self)
 
         self.static_transform_stamped_.header.stamp = self.get_clock().now().to_msg()
         self.static_transform_stamped_.header.frame_id = "bumperbot_base"
@@ -48,14 +50,15 @@ class SimpleTfKinematics(Node):
         # Timer for every 0.1 seconds, we publish a new transormation
         self.timer_ = self.create_timer(0.1, self.timerCallback)
         
-    #     # Service Server
-    #     self.get_transform_srv_ = self.create_service(GetTransform, "get_transform", self.getTransformCallback)
+        # Service Server
+        # GetTransform here is the interface we use for the service 
+        self.get_transform_srv_ = self.create_service(GetTransform, "get_transform", self.getTransformCallback)
 
     #     # Quaternion
     #     self.last_orientation_ = quaternion_from_euler(0, 0, 0)
     #     self.orientation_increment_ = quaternion_from_euler(0, 0, 0.05)
     
-
+    
     def timerCallback(self):
         self.dynamic_transform_stamped_.header.stamp = self.get_clock().now().to_msg()
         self.dynamic_transform_stamped_.header.frame_id = "odom"
@@ -83,21 +86,24 @@ class SimpleTfKinematics(Node):
     #         self.orientation_increment_ = quaternion_inverse(self.orientation_increment_)
     #         self.rotations_counter_ = 0
 
-    
-    # def getTransformCallback(self, req, res):
-    #     self.get_logger().info("Requested Transform between %s and %s" % (req.frame_id, req.child_frame_id))
-    #     requested_transform = TransformStamped()
-    #     try:
-    #         requested_transform = self.tf_buffer_.lookup_transform(req.frame_id, req.child_frame_id, rclpy.time.Time())
-    #     except TransformException as e:
-    #         self.get_logger().error("An error occurred while transforming %s and %s: %s" %
-    #                      (req.frame_id, req.child_frame_id, e))
-    #         res.success = False
-    #         return res
+    # Look up to image TF listener mechanism 8.1 in documentation for understanding
+    def getTransformCallback(self, req, res):
+
+        self.get_logger().info("Requested Transform between %s and %s" % (req.frame_id, req.child_frame_id))
+        requested_transform = TransformStamped()
+
+        try:
+            requested_transform = self.tf_buffer_.lookup_transform(req.frame_id, req.child_frame_id, rclpy.time.Time())
         
-    #     res.transform = requested_transform
-    #     res.success = True
-    #     return res
+        except TransformException as e:
+            self.get_logger().error("An error occurred while transforming %s and %s: %s" %
+                         (req.frame_id, req.child_frame_id, e))
+            res.success = False
+            return res
+        
+        res.transform = requested_transform
+        res.success = True
+        return res
     
 
 def main():
