@@ -6,7 +6,7 @@ from tf2_ros import TransformBroadcaster, TransformException
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 from geometry_msgs.msg import TransformStamped
-#from tf_transformations import quaternion_from_euler, quaternion_multiply, quaternion_inverse
+from tf_transformations import quaternion_from_euler, quaternion_multiply, quaternion_inverse
 
 
 class SimpleTfKinematics(Node):
@@ -15,7 +15,6 @@ class SimpleTfKinematics(Node):
         super().__init__("simple_tf_kinematics")
         self.x_increment_ = 0.05
         self.last_x_ = 0.0
-        # self.rotations_counter_ = 0
 
         # TF Broadcaster
         self.static_tf_broadcaster_ = StaticTransformBroadcaster(self)
@@ -54,9 +53,10 @@ class SimpleTfKinematics(Node):
         # GetTransform here is the interface we use for the service 
         self.get_transform_srv_ = self.create_service(GetTransform, "get_transform", self.getTransformCallback)
 
-    #     # Quaternion
-    #     self.last_orientation_ = quaternion_from_euler(0, 0, 0)
-    #     self.orientation_increment_ = quaternion_from_euler(0, 0, 0.05)
+        # Quaternion
+        self.rotations_counter_ = 0
+        self.last_orientation_ = quaternion_from_euler(0, 0, 0)
+        self.orientation_increment_ = quaternion_from_euler(0, 0, 0.05)
     
     
     def timerCallback(self):
@@ -66,25 +66,24 @@ class SimpleTfKinematics(Node):
         self.dynamic_transform_stamped_.transform.translation.x = self.last_x_ + self.x_increment_
         self.dynamic_transform_stamped_.transform.translation.y = 0.0
         self.dynamic_transform_stamped_.transform.translation.z = 0.0
-        self.dynamic_transform_stamped_.transform.rotation.x = 0.0
-        self.dynamic_transform_stamped_.transform.rotation.y = 0.0
-        self.dynamic_transform_stamped_.transform.rotation.z = 0.0
-        self.dynamic_transform_stamped_.transform.rotation.w = 1.0
 
-    #     # Euler to Quaternion
-    #     q = quaternion_multiply(self.last_orientation_, self.orientation_increment_)
-    #     self.dynamic_transform_stamped_.transform.rotation.x = q[0]
-    #     self.dynamic_transform_stamped_.transform.rotation.y = q[1]
-    #     self.dynamic_transform_stamped_.transform.rotation.z = q[2]
-    #     self.dynamic_transform_stamped_.transform.rotation.w = q[3]
+        # Euler to Quaternion
+        q = quaternion_multiply(self.last_orientation_, self.orientation_increment_)
+        self.dynamic_transform_stamped_.transform.rotation.x = q[0]
+        self.dynamic_transform_stamped_.transform.rotation.y = q[1]
+        self.dynamic_transform_stamped_.transform.rotation.z = q[2]
+        self.dynamic_transform_stamped_.transform.rotation.w = q[3]
 
         self.dynamic_tf_broadcaster_.sendTransform(self.dynamic_transform_stamped_)
         self.last_x_ = self.dynamic_transform_stamped_.transform.translation.x
-    #     self.last_orientation_ = q
-    #     self.rotations_counter_ += 1
-    #     if self.rotations_counter_ >= 100:
-    #         self.orientation_increment_ = quaternion_inverse(self.orientation_increment_)
-    #         self.rotations_counter_ = 0
+
+        # Update orientation
+        self.last_orientation_ = q
+        self.rotations_counter_ += 1
+        if self.rotations_counter_ >= 100:
+            self.orientation_increment_ = quaternion_inverse(self.orientation_increment_)
+            self.rotations_counter_ = 0
+
 
     # Look up to image TF listener mechanism 8.1 in documentation for understanding
     def getTransformCallback(self, req, res):
