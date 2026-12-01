@@ -36,8 +36,8 @@ def generate_launch_description():
     robot_state_publisher_node = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
-        parameters=[{"robot_description": robot_description}])
-                    #  "use_sim_time": True}]
+        parameters=[{"robot_description": robot_description,
+                      "use_sim_time": True}])
 
     # Launching another launch file within this launch file
     gazebo = IncludeLaunchDescription(
@@ -54,19 +54,20 @@ def generate_launch_description():
                    "-name", "bumperbot"],
     )
 
-    # gz_ros2_bridge = Node(
-    #     package="ros_gz_bridge",
-    #     executable="parameter_bridge",
-    #     arguments=[
-    #         "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
-    #     ]
-    # )
+    # Command for clock bridge to remain running when we transfer simulation time from Gazebo to ROS2
+    gz_ros2_bridge = Node(
+        package="ros_gz_bridge",
+        executable="parameter_bridge",
+        arguments=[
+            "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
+        ]
+    )
 
     return LaunchDescription([
         model_arg,
         gazebo_resource_path,
         robot_state_publisher_node,
         gazebo,
-        gz_spawn_entity
-        # gz_ros2_bridge,
+        gz_spawn_entity,
+        gz_ros2_bridge
     ])

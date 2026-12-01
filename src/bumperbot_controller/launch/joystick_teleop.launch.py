@@ -8,9 +8,9 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
 
-    # use_sim_time_arg = DeclareLaunchArgument(name="use_sim_time", default_value="True",
-    #                                  description="Use simulated time"
-    # )
+    use_sim_time_arg = DeclareLaunchArgument(name="use_sim_time", default_value="True",
+                                     description="Use simulated time"
+    )
 
     # joy_node node is used to read command from joystick, interpret and convert into TwistStamped in which
     # controller is reading, parameters are set such that it can work with different joystick from different producers
@@ -32,7 +32,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            # use_sim_time_arg,
+            use_sim_time_arg,
             joy_teleop,
             joy_node
         ]
