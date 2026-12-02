@@ -86,7 +86,9 @@ class SimpleController(Node):
         self.wheel_cmd_pub.publish(wheel_speed_msg)
 
 
+
     def jointCallback(self, msg):
+        
         # Implements the inverse differential kinematic model
         # Given the position of the wheels, calculates their velocities
         # then calculates the velocity of the robot wrt the robot frame
