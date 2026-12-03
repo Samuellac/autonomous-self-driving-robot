@@ -140,7 +140,6 @@ def generate_launch_description():
                 condition=UnlessCondition(use_python))]
     )
 
-
     # Mechanism to access the real time value that is assigned to our launch file, to perform calculations or 
     # check conditions
     noisy_controller_launch = OpaqueFunction(function=noisy_controller)

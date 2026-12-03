@@ -24,8 +24,7 @@ def generate_launch_description():
         name="GZ_SIM_RESOURCE_PATH",
         value=[
             str(Path(bumperbot_description).parent.resolve())
-            ]
-        )
+        ])
 
     # Parameter to pass into Node
     # ParameterValue tells ROS 2 to treat the resulting XML as a string when assigning it to a node parameter
@@ -43,7 +42,8 @@ def generate_launch_description():
     gazebo = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([os.path.join(get_package_share_directory("ros_gz_sim"), "launch"), "/gz_sim.launch.py"]),
                                                 launch_arguments=[
-                                                    ("gz_args", [" -v 4", " -r", " empty.sdf"])])
+                                                    ("gz_args", [" -v 4", " -r", " empty.sdf"])
+                                                    ])
 
     # Spawn robot into Gazebo simulation, starts the 'create' executable from ros_gz_sim
     gz_spawn_entity = Node(
@@ -51,17 +51,21 @@ def generate_launch_description():
         executable="create",
         output="screen",
         arguments=["-topic", "robot_description",
-                   "-name", "bumperbot"],
-    )
+                   "-name", "bumperbot"])
 
-    # Command for clock bridge to remain running when we transfer simulation time from Gazebo to ROS2
+    # Command for clock bridge to remain running when we transfer simulaon time from Gazebo to ROS2
     gz_ros2_bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
         arguments=[
             "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
-        ]
-    )
+            "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU"
+        ],
+
+        remappings=[
+            ('/imu', '/imu/out'),
+        ])
+    
 
     return LaunchDescription([
         model_arg,
